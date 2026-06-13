@@ -84,9 +84,6 @@ namespace PaymentGateway.Api.Services.Validators
 
         private static void ValidateAmount(int amount, List<string> errors)
         {
-            // TODO: Add in the readme that the assumption is amount cannot be zero or negative,
-            // but this may need to be revisited if we want to support card authorisation without capture,
-            // which may require an initial zero amount authorisation.
             //https://docs.solidgate.com/payments/card-payments/zero-amount-authorization/
             if (amount <= 0)
             {

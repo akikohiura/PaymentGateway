@@ -6,12 +6,12 @@ namespace PaymentGateway.Api.Tests.Services.Validators;
 
 public class PaymentRequestValidatorTests
 {
-    private class MockDateTimeProvider : IDateTimeProvider
+    private class TestDateTimeProvider : IDateTimeProvider
     {
         public DateTime Now => new DateTime(2026, 1, 1); // Fixed date for testing purposes
     }
 
-    private readonly PaymentRequestValidator _validator = new PaymentRequestValidator(new MockDateTimeProvider());
+    private readonly PaymentRequestValidator _validator = new PaymentRequestValidator(new TestDateTimeProvider());
 
     private static PaymentRequest CreateValidRequest()
     {
