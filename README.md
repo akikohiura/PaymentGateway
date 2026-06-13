@@ -1,18 +1,92 @@
-# Instructions for candidates
+# Assumptions
 
-This is the .NET version of the Payment Gateway challenge. If you haven't already read this [README.md](https://github.com/cko-recruitment/) on the details of this exercise, please do so now. 
+## Supported currencies
 
-## Template structure
-```
-src/
-    PaymentGateway.Api - a skeleton ASP.NET Core Web API
-test/
-    PaymentGateway.Api.Tests - an empty xUnit test project
-imposters/ - contains the bank simulator configuration. Don't change this
+To keep the implementation simple and focused on the challenge requirements, only the following ISO currency codes are supported:
 
-.editorconfig - don't change this. It ensures a consistent set of rules for submissions when reformatting code
-docker-compose.yml - configures the bank simulator
-PaymentGateway.sln
-```
+* GBP
+* EUR
+* USD
 
-Feel free to change the structure of the solution, use a different test library etc.
+Additional currencies can be added by extending the supported currency list within the validator.
+
+## Amount validation
+
+The payment amount must be greater than zero.
+
+This implementation does not support zero-value authorisation requests. While some payment providers support card verification through zero-amount authorisations, this behaviour is outside the scope of the challenge.
+
+## Card number formatting
+
+Spaces within card numbers are ignored during validation and processing.
+
+The card number must contain between 14 and 19 numeric characters after spaces have been removed.
+
+## Storage
+
+Payments are stored in-memory using a repository implementation backed by a collection.
+
+This approach was chosen to keep the solution simple and focused on the payment processing requirements.
+
+As a result, payment data is lost when the application restarts.
+
+# Design Decisions
+
+## Validation
+
+Request validation is performed by the payment gateway before any call is made to the bank simulator.
+
+Invalid requests are rejected immediately and do not result in external bank calls.
+
+## Bank Simulator Integration
+
+The payment gateway integrates with the provided bank simulator using `HttpClient`.
+
+## Sensitive Data
+
+Only the last four digits of the card number are stored and returned.
+
+The CVV is used only for payment processing and is not stored.
+
+# Test Evidence
+
+## Automated Tests
+
+The solution contains automated tests covering:
+
+* Payment controller
+* Payment repository
+* Payment request validator
+* Payment service
+
+A screenshot of the successful automated test run can be found in:
+
+`docs/test-evidence/automated-testing/automated-test-results.png`
+
+## Manual Tests
+
+On top of automated tests, manual testing was performed against the running application and bank simulator.
+
+The following scenarios were covered:
+
+* `rejected-invalid-request.png`: invalid request, for example missing card number and unsupported currency
+* `authorized-payment.png`: card number ending in an odd number
+* `declined-payment.png`: card number ending in an even number
+* `bank-unavailable.png`: card number ending in `0`
+* `payment-id-does-not-exist.png`: payment ID does not exist
+* `payment-id-exists.png`: payment ID exists
+
+Manual testing screenshots can be found in:
+
+`docs/test-evidence/manual-testing/`
+
+# Future Improvements
+
+* Persist payments in a database rather than memory.
+* Support additional ISO currency codes.
+* Move the bank simulator URL into configuration rather than hardcoding it.
+* Add integration tests against the running bank simulator.
+* Add idempotency support for payment processing requests to prevent duplicate payments if a merchant retries the same request.
+* Add retry and timeout handling around calls to the bank simulator.
+* Improve error response models so validation and downstream bank errors follow a consistent API contract.
+* Add support for multiple acquiring bank implementations through the existing bank client abstraction.
