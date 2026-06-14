@@ -1,3 +1,93 @@
+# Running Locally
+
+## Prerequisites
+
+To run the payment gateway locally, you will need:
+
+* .NET 8 SDK
+* Docker Desktop
+
+## Start the bank simulator
+
+The provided bank simulator must be running before processing payments through the payment gateway.
+
+From the repository root, run:
+
+```bash
+docker-compose up
+```
+
+The bank simulator runs on:
+
+```text
+http://localhost:8080/payments
+```
+
+The simulator should not be called directly by merchants. It is called by the payment gateway when processing a valid payment request.
+
+## Start the payment gateway API
+
+In a second terminal, run:
+
+```bash
+dotnet run --project src/PaymentGateway.Api
+```
+
+Swagger will be available at the URL shown in the terminal, for example:
+
+```text
+https://localhost:7092/swagger/index.html
+```
+
+The exact port may vary depending on the local launch settings.
+
+## Run manual tests
+
+### Example payment request
+
+Send a `POST` request to the payment gateway API:
+
+```text
+POST https://localhost:7092/api/Payments
+```
+
+Example request body:
+
+```json
+{
+  "cardNumber": "2222405343248877",
+  "expiryMonth": 4,
+  "expiryYear": 2028,
+  "currency": "GBP",
+  "amount": 100,
+  "cvv": "123"
+}
+```
+
+Expected behaviour:
+
+* A card number ending in an odd number, for example `1`, `3`, `5`, `7` or `9`, should result in an authorized payment.
+* A card number ending in an even number, for example `2`, `4`, `6` or `8`, should result in a declined payment.
+* A card number ending in `0` should result in a bank unavailable response.
+
+### Example retrieve payment request
+
+After successfully processing a payment, use the returned payment ID to retrieve the stored payment details:
+
+```text
+GET https://localhost:7092/api/Payments/{paymentId}
+```
+
+The response includes safe payment details only, such as the payment ID, status, amount, currency, expiry details and the last four card digits.
+
+## Run automated tests
+
+From the repository root, run:
+
+```bash
+dotnet test
+```
+
 # Assumptions
 
 ## Supported currencies
@@ -42,6 +132,8 @@ Invalid requests are rejected immediately and do not result in external bank cal
 
 The payment gateway integrates with the provided bank simulator using `HttpClient`.
 
+The payment gateway accepts its own request model and maps it to the bank simulator request format before calling the simulator.
+
 ## Sensitive Data
 
 Only the last four digits of the card number are stored and returned.
@@ -84,7 +176,7 @@ Manual testing screenshots can be found in:
 
 * Persist payments in a database rather than memory.
 * Support additional ISO currency codes.
-* Move the bank simulator URL into configuration rather than hardcoding it.
+* Move the bank simulator URL into configuration rather than hard-coding it.
 * Add integration tests against the running bank simulator.
 * Add idempotency support for payment processing requests to prevent duplicate payments if a merchant retries the same request.
 * Add retry and timeout handling around calls to the bank simulator.
